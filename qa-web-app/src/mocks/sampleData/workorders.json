@@ -1,0 +1,16 @@
+[
+  {
+    "workorderid": "wo-001",
+    "brcicls_serviceappointment": "appt-001",
+    "brcicls_offeredservice": "Lawn Mowing",
+    "brcicls_areacovered": 4500,
+    "brcicls_amountdue": 145.75
+  },
+  {
+    "workorderid": "wo-002",
+    "brcicls_serviceappointment": "appt-002",
+    "brcicls_offeredservice": "Spring Cleanup",
+    "brcicls_areacovered": 6200,
+    "brcicls_amountdue": 210.5
+  }
+]

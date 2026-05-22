@@ -1,0 +1,737 @@
+{
+  "@context": {
+    "@vocab": "https://schema.org/",
+    "brcicls": "https://example.org/brcicls/",
+    "columnName": "name",
+    "columnDisplayName": "alternateName",
+    "columnType": "dataType",
+    "requirementLevel": "valueRequired",
+    "notes": "description",
+    "tableName": "name"
+  },
+  "@id": "https://example.org/brcicls/schema",
+  "@type": "DataCatalog",
+  "name": "BRCICLS Schema",
+  "description": "Schema definition for BRCICLS data structure",
+  "dataset": [
+    {
+      "@id": "https://example.org/brcicls/table/Clients",
+      "@type": "Dataset",
+      "name": "Clients",
+      "description": "Schema definition for Clients table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_fname",
+          "name": "brcicls_fname",
+          "dataType": "string",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_lname",
+          "name": "brcicls_lname",
+          "dataType": "string",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_mname",
+          "name": "brcicls_mname",
+          "dataType": "string",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_fullname",
+          "name": "brcicls_fullname",
+          "dataType": "calc/string",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "EmailAddress",
+          "name": "EmailAddress",
+          "alternateName": "Email Address",
+          "dataType": "Email",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_phonenumber",
+          "name": "brcicls_phonenumber",
+          "alternateName": "Primary Phone Number",
+          "dataType": "Phone",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_backupphonenumber",
+          "name": "brcicls_backupphonenumber",
+          "alternateName": "Backup Phone Number",
+          "dataType": "Phone",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_address1",
+          "name": "brcicls_address1",
+          "alternateName": "Address 1",
+          "dataType": "text",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_address2",
+          "name": "brcicls_address2",
+          "alternateName": "Address 2",
+          "dataType": "text",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_city",
+          "name": "brcicls_city",
+          "alternateName": "City",
+          "dataType": "text",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_state",
+          "name": "brcicls_state",
+          "alternateName": "State",
+          "dataType": "text",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_zip",
+          "name": "brcicls_zip",
+          "alternateName": "Zip",
+          "dataType": "text",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Pros",
+      "@type": "Dataset",
+      "name": "Pros",
+      "description": "Schema definition for Pros table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "EmailAddress",
+          "name": "EmailAddress",
+          "alternateName": "Email Address",
+          "dataType": "Email",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_phonenumber",
+          "name": "brcicls_phonenumber",
+          "alternateName": "Phone Number",
+          "dataType": "Phone",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_rating",
+          "name": "brcicls_rating",
+          "alternateName": "Rating",
+          "dataType": "Choice",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "Read-Only. Calculated from related records"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_avgratingnum",
+          "name": "brcicls_avgratingnum",
+          "alternateName": "Avg Rating Num",
+          "dataType": "int",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "Read-Only. Calculated from related records"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Service_Appoint(Client_Service)",
+      "@type": "Dataset",
+      "name": "Service Appoint(Client_Service)",
+      "description": "Schema definition for Service Appoint(Client_Service) table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_serviceid",
+          "name": "brcicls_serviceid",
+          "alternateName": "Service Number",
+          "dataType": "AutoNumber",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "will be autogenerated & not allowed to remove"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_client",
+          "name": "brcicls_client",
+          "alternateName": "Client",
+          "dataType": "Lookup",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_dateofservice",
+          "name": "brcicls_dateofservice",
+          "alternateName": "Service Date",
+          "dataType": "Date/Time",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_datecancelled",
+          "name": "brcicls_datecancelled",
+          "alternateName": "Cancelled",
+          "dataType": "Date/Time",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_estimatedprice",
+          "name": "brcicls_estimatedprice",
+          "alternateName": "Estimated Price",
+          "dataType": "Money",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "(calculated based on Pro cost for service & area)"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_actualprice",
+          "name": "brcicls_actualprice",
+          "alternateName": "Actual Price",
+          "dataType": "Money",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "(maybe removed and replaced with Shopping Cart total payment field directly)"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_pro",
+          "name": "brcicls_pro",
+          "alternateName": "Assigned Pro",
+          "dataType": "Lookup",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_paymentstatus",
+          "name": "brcicls_paymentstatus",
+          "alternateName": "Payment Status",
+          "dataType": "Choice",
+          "valueRequired": false,
+          "requirementLevel": "Required",
+          "description": "*need to add to form"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_rating",
+          "name": "brcicls_rating",
+          "alternateName": "Service Rating",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_9",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_cancelappointment",
+          "name": "brcicls_cancelappointment",
+          "alternateName": "Cancel Appointment",
+          "dataType": "Boolean",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_cancelledreason",
+          "name": "brcicls_cancelledreason",
+          "alternateName": "Cancelled Reason",
+          "dataType": "String",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_confirmcancellation",
+          "name": "brcicls_confirmcancellation",
+          "alternateName": "Confirm Cancellation",
+          "dataType": "Boolean",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_serviceaddressline1",
+          "name": "brcicls_serviceaddressline1",
+          "alternateName": "Service Address Line 1",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_serviceaddressline2",
+          "name": "brcicls_serviceaddressline2",
+          "alternateName": "Service Address Line 1",
+          "dataType": "String",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_serviceaddresscity",
+          "name": "brcicls_serviceaddresscity",
+          "alternateName": "Service Address City",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_serviceaddressstate",
+          "name": "brcicls_serviceaddressstate",
+          "alternateName": "Service Address State",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_serviceaddresszip",
+          "name": "brcicls_serviceaddresszip",
+          "alternateName": "Service Address Zip",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_sameasclientaddress",
+          "name": "brcicls_sameasclientaddress",
+          "alternateName": "Same as Client Address?",
+          "dataType": "Boolean",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "Logic to copy from regarding Client"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_19",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_20",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_21",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_22",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_23",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_24",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_25",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "statuscode",
+          "name": "statuscode",
+          "alternateName": "Status Reason",
+          "dataType": "OptionSet",
+          "description": "OOTB(add to optionset), Update Display name on form to \"Service Status\")"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_27",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_28",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "property_29",
+          "name": null
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "N:N Relationships",
+          "name": "N:N Relationships"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Labors",
+      "@type": "Dataset",
+      "name": "Labors",
+      "description": "Schema definition for Labors table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_name",
+          "name": "brcicls_name",
+          "alternateName": "Name",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_description",
+          "name": "brcicls_description",
+          "alternateName": "Description",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Work_Order",
+      "@type": "Dataset",
+      "name": "Work Order",
+      "description": "Schema definition for Work Order table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_serviceappointment",
+          "name": "brcicls_serviceappointment",
+          "alternateName": "Service Appointment",
+          "dataType": "Lookup"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_offeredservice",
+          "name": "brcicls_offeredservice",
+          "alternateName": "Offered Service",
+          "dataType": "Lookup",
+          "description": "Filtered to associated Pro Offered Service"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_pro",
+          "name": "brcicls_pro",
+          "alternateName": "Pro",
+          "dataType": "Lookup",
+          "description": "TBD Determine if needed"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_areacovered",
+          "name": "brcicls_areacovered",
+          "alternateName": "Area Covered",
+          "dataType": "Integer",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "required based on criteria of offered service"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_hoursworked",
+          "name": "brcicls_hoursworked",
+          "alternateName": "Hours Worked",
+          "dataType": "Integer",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "required based on criteria of offered service"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_amountdue",
+          "name": "brcicls_amountdue",
+          "alternateName": "Amount Due",
+          "dataType": "Money",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "calculated"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Pro_Services",
+      "@type": "Dataset",
+      "name": "Pro Services",
+      "description": "Schema definition for Pro Services table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_name",
+          "name": "brcicls_name",
+          "alternateName": "Service Name",
+          "dataType": "String",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "100 Char"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "crsm_pros",
+          "name": "crsm_pros",
+          "alternateName": "Pro",
+          "dataType": "Lookup",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_priceperunit",
+          "name": "brcicls_priceperunit",
+          "alternateName": "Price per Unit",
+          "dataType": "Money",
+          "valueRequired": false,
+          "requirementLevel": "Not Required",
+          "description": "If empty, populate with Zero(0)"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_unitsused",
+          "name": "brcicls_unitsused",
+          "alternateName": "Units Used",
+          "dataType": "Choice",
+          "valueRequired": true,
+          "requirementLevel": "Business Required",
+          "description": "list of units(yards, feet, km, et c.)"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_labor",
+          "name": "brcicls_labor",
+          "alternateName": "Labor",
+          "dataType": "Lookup",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Bank_Cards",
+      "@type": "Dataset",
+      "name": "Bank Cards",
+      "description": "Schema definition for Bank Cards table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_cardnumber",
+          "name": "brcicls_cardnumber",
+          "alternateName": "Card Number",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required",
+          "description": "19 Digits masked String"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_securitycode",
+          "name": "brcicls_securitycode",
+          "alternateName": "Security Code",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required",
+          "description": "4 Digits masked String"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_cardholdername",
+          "name": "brcicls_cardholdername",
+          "alternateName": "Card Holder Name",
+          "dataType": "String",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_expirydate",
+          "name": "brcicls_expirydate",
+          "alternateName": "Expiry Date",
+          "dataType": "Date",
+          "valueRequired": true,
+          "requirementLevel": "Business Required",
+          "description": "Date Only"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_client",
+          "name": "brcicls_client",
+          "alternateName": "Client",
+          "dataType": "Lookup",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_primarypaymentmethod",
+          "name": "brcicls_primarypaymentmethod",
+          "alternateName": "Primary Payment Method",
+          "dataType": "Boolean",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_saveforfuturepayments",
+          "name": "brcicls_saveforfuturepayments",
+          "alternateName": "Save for Future Payments",
+          "dataType": "Boolean",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "statuscode",
+          "name": "statuscode",
+          "alternateName": "Card Status",
+          "dataType": "Choice",
+          "description": "OOTB(Update to optionset; add expired)"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Payments",
+      "@type": "Dataset",
+      "name": "Payments",
+      "description": "Schema definition for Payments table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_clientservices",
+          "name": "brcicls_clientservices",
+          "alternateName": "Client Service",
+          "dataType": "Lookup",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_cardused",
+          "name": "brcicls_cardused",
+          "alternateName": "Card Used",
+          "dataType": "Lookup",
+          "valueRequired": false,
+          "requirementLevel": "Business Recommended"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_regardingshoppingcart",
+          "name": "brcicls_regardingshoppingcart",
+          "alternateName": "Shopping Cart",
+          "dataType": "Lookup",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Shopping_Carts",
+      "@type": "Dataset",
+      "name": "Shopping Carts",
+      "description": "Schema definition for Shopping Carts table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_totaldue",
+          "name": "brcicls_totaldue",
+          "alternateName": "Total Amount Due",
+          "dataType": "Money",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_payment",
+          "name": "brcicls_payment",
+          "alternateName": "Payment",
+          "dataType": "Lookup",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.org/brcicls/table/Shopping_Cart_Items",
+      "@type": "Dataset",
+      "name": "Shopping Cart Items",
+      "description": "Schema definition for Shopping Cart Items table",
+      "variableMeasured": [
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_shoppingcart",
+          "name": "brcicls_shoppingcart",
+          "alternateName": "Shopping Cart",
+          "dataType": "Lookup"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "brcicls_price",
+          "name": "brcicls_price",
+          "alternateName": "Price",
+          "dataType": "Money",
+          "valueRequired": true,
+          "requirementLevel": "Business Required"
+        },
+        {
+          "@type": "PropertyValue",
+          "propertyID": "becicls_laborcharged",
+          "name": "becicls_laborcharged",
+          "alternateName": "Labor Charged",
+          "dataType": "Lookup",
+          "valueRequired": false,
+          "requirementLevel": "Not Required"
+        }
+      ]
+    }
+  ]
+}
