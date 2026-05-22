@@ -1,0 +1,14 @@
+[
+  {
+    "paymentid": "pay-001",
+    "brcicls_name": "Payment SRV-1001",
+    "brcicls_amountpaid": 145.75,
+    "brcicls_balance": 0
+  },
+  {
+    "paymentid": "pay-002",
+    "brcicls_name": "Payment SRV-1002",
+    "brcicls_amountpaid": 100.25,
+    "brcicls_balance": 110.25
+  }
+]

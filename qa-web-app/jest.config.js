@@ -1,0 +1,11 @@
+module.exports = {
+  preset: "ts-jest",
+  testEnvironment: "jsdom",
+  roots: ["<rootDir>/src"],
+  testMatch: ["**/*.test.ts", "**/*.test.tsx"],
+  moduleFileExtensions: ["ts", "tsx", "js", "json"],
+  clearMocks: true,
+  setupFilesAfterEnv: ["<rootDir>/src/setupTests.ts"]
+};
+
+// Made with Bob

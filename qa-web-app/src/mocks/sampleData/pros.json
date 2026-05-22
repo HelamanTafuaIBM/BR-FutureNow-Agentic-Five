@@ -1,0 +1,14 @@
+[
+  {
+    "proid": "pro-001",
+    "EmailAddress": "green.team@example.com",
+    "brcicls_phonenumber": "555-0101",
+    "brcicls_rating": "Gold"
+  },
+  {
+    "proid": "pro-002",
+    "EmailAddress": "rapid.cut@example.com",
+    "brcicls_phonenumber": "555-0102",
+    "brcicls_rating": "Silver"
+  }
+]

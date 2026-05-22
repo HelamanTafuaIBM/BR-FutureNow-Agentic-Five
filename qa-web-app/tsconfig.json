@@ -1,0 +1,15 @@
+{
+    "extends": "./node_modules/pcf-scripts/tsconfig_base.json",
+    "compilerOptions": {
+        "strict": true,
+        "noImplicitAny": true,
+        "strictNullChecks": true,
+        "noUnusedLocals": false,
+        "noUnusedParameters": false,
+        "jsx": "react",
+        "esModuleInterop": true,
+        "lib": ["DOM", "ES2020"],
+        "typeRoots": ["node_modules/@types"]
+    },
+    "include": ["AdvancedFind/**/*", "src/**/*"]
+}

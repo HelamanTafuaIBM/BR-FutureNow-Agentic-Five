@@ -1,0 +1,20 @@
+[
+  {
+    "clientid": "client-001",
+    "brcicls_fname": "Maya",
+    "brcicls_lname": "Hernandez",
+    "brcicls_fullname": "Maya Hernandez",
+    "EmailAddress": "maya.hernandez@example.com",
+    "brcicls_phonenumber": "555-1201",
+    "brcicls_city": "Austin"
+  },
+  {
+    "clientid": "client-002",
+    "brcicls_fname": "Ethan",
+    "brcicls_lname": "Brooks",
+    "brcicls_fullname": "Ethan Brooks",
+    "EmailAddress": "ethan.brooks@example.com",
+    "brcicls_phonenumber": "555-1202",
+    "brcicls_city": "Dallas"
+  }
+]
