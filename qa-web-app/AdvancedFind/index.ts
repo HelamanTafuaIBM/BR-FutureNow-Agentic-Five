@@ -2,6 +2,7 @@ import { IInputs, IOutputs } from "./generated/ManifestTypes";
 import * as React from "react";
 
 import { AdvancedFindControl, IAdvancedFindControlProps } from "../src/components/AdvancedFindControl";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 
 export class AdvancedFind implements ComponentFramework.ReactControl<IInputs, IOutputs> {
     private notifyOutputChanged: () => void = () => undefined;
@@ -26,6 +27,7 @@ export class AdvancedFind implements ComponentFramework.ReactControl<IInputs, IO
 
     /**
      * Called when any value in the property bag has changed.
+     * Wrapped in ErrorBoundary to prevent crashes from propagating to Canvas App.
      */
     public updateView(context: ComponentFramework.Context<IInputs>): React.ReactElement {
         const props: IAdvancedFindControlProps = {
@@ -34,7 +36,11 @@ export class AdvancedFind implements ComponentFramework.ReactControl<IInputs, IO
             defaultView: context.parameters.defaultView.raw ?? undefined
         };
 
-        return React.createElement(AdvancedFindControl, props);
+        return React.createElement(
+            ErrorBoundary,
+            null,
+            React.createElement(AdvancedFindControl, props)
+        );
     }
 
     /**

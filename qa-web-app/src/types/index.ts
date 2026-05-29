@@ -37,11 +37,60 @@ export enum ConditionOperator {
     NotIn = "NotIn",
     Null = "Null",
     NotNull = "NotNull",
+    // Date operators - Absolute
     On = "On",
+    Before = "Before",
+    After = "After",
+    Between = "Between",
     OnOrAfter = "OnOrAfter",
     OnOrBefore = "OnOrBefore",
+    // Date operators - Relative Hours
+    LastXHours = "LastXHours",
+    NextXHours = "NextXHours",
+    // Date operators - Relative Days
     LastXDays = "LastXDays",
-    NextXDays = "NextXDays"
+    NextXDays = "NextXDays",
+    // Date operators - Relative Weeks
+    LastXWeeks = "LastXWeeks",
+    NextXWeeks = "NextXWeeks",
+    // Date operators - Relative Months
+    LastXMonths = "LastXMonths",
+    NextXMonths = "NextXMonths",
+    // Date operators - Relative Years
+    LastXYears = "LastXYears",
+    NextXYears = "NextXYears",
+    // Date operators - Period Day
+    Today = "Today",
+    Yesterday = "Yesterday",
+    Tomorrow = "Tomorrow",
+    // Date operators - Period Week
+    ThisWeek = "ThisWeek",
+    LastWeek = "LastWeek",
+    NextWeek = "NextWeek",
+    // Date operators - Period Month
+    ThisMonth = "ThisMonth",
+    LastMonth = "LastMonth",
+    NextMonth = "NextMonth",
+    // Date operators - Period Year
+    ThisYear = "ThisYear",
+    LastYear = "LastYear",
+    NextYear = "NextYear",
+    // Date operators - Fiscal Year
+    ThisFiscalYear = "ThisFiscalYear",
+    LastFiscalYear = "LastFiscalYear",
+    NextFiscalYear = "NextFiscalYear",
+    InFiscalYear = "InFiscalYear",
+    // Date operators - Fiscal Period
+    ThisFiscalPeriod = "ThisFiscalPeriod",
+    LastFiscalPeriod = "LastFiscalPeriod",
+    NextFiscalPeriod = "NextFiscalPeriod",
+    InFiscalPeriod = "InFiscalPeriod",
+    InOrBeforeFiscalPeriod = "InOrBeforeFiscalPeriod",
+    InOrAfterFiscalPeriod = "InOrAfterFiscalPeriod",
+    // Date operators - Advanced
+    OlderThanXDays = "OlderThanXDays",
+    OlderThanXMonths = "OlderThanXMonths",
+    OlderThanXYears = "OlderThanXYears"
 }
 
 /**
@@ -256,6 +305,18 @@ export interface IQueryCondition {
      * Collection of comparison values for multi-value operators.
      */
     values?: QueryValue[];
+    /**
+     * Optional comment or note explaining the condition's purpose.
+     */
+    comment?: string;
+    /**
+     * Whether the condition is enabled (default: true).
+     */
+    enabled?: boolean;
+    /**
+     * Whether string comparisons should be case-sensitive (default: false).
+     */
+    caseSensitive?: boolean;
 }
 
 /**
@@ -322,6 +383,10 @@ export interface IQueryDefinition {
      * Indicates whether duplicate rows should be removed.
      */
     distinct?: boolean;
+    /**
+     * Optional link-entities for related entity queries.
+     */
+    linkEntities?: import("./relationships").ILinkEntity[];
 }
 
 /**
@@ -502,5 +567,8 @@ export function validateQueryDefinition(query: IQueryDefinition): IValidationRes
         errors
     };
 }
+
+// Export aggregate types
+export * from "./aggregates";
 
 // Made with Bob

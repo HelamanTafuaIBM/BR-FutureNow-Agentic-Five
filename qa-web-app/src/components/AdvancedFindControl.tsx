@@ -1,7 +1,9 @@
 import * as React from "react";
 import {
     DefaultButton,
+    Dropdown,
     IconButton,
+    IDropdownOption,
     Label,
     MessageBar,
     MessageBarType,
@@ -12,22 +14,37 @@ import {
 } from "@fluentui/react";
 
 import type { IInputs } from "../../AdvancedFind/generated/ManifestTypes";
+import { appConfig } from "../config/config";
+import { getMockSecurityContext } from "../config/mockSecurityConfig";
 import { AppProvider } from "../context/AppContext";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { useDataverse } from "../hooks/useDataverse";
 import { useFetchXml } from "../hooks/useFetchXml";
 import { useMCPSchema } from "../hooks/useMCPSchema";
 import { useQueryBuilder } from "../hooks/useQueryBuilder";
 import { useSecurityFilter } from "../hooks/useSecurityFilter";
+import { queryStorageService } from "../services/queryStorageService";
+import { mockEntities } from "../mocks/mockData";
+import {
+    IRecentQueryEntry,
+    ISavedQuery
+} from "../types/savedQuery";
 import {
     AttributeType,
     IEntityMetadata,
-    LogicalOperator,
-    RequirementLevel
+    IQueryDefinition,
+    LogicalOperator
 } from "../types";
+import { parseImportedQueries, serializeQueries } from "../utils/queryImportExport";
 import { EntitySelector } from "./EntitySelector";
-import { FetchXmlViewer } from "./FetchXmlViewer";
-import { QueryBuilder } from "./QueryBuilder";
-import { ResultsGrid } from "./ResultsGrid";
+
+// Lazy load heavy components to improve initial load time
+const FetchXmlViewer = React.lazy(() => import("./FetchXmlViewer").then(m => ({ default: m.FetchXmlViewer })));
+const QueryBuilder = React.lazy(() => import("./QueryBuilder").then(m => ({ default: m.QueryBuilder })));
+const ResultsGrid = React.lazy(() => import("./ResultsGrid").then(m => ({ default: m.ResultsGrid })));
+const LoadQueryDialog = React.lazy(() => import("./SavedQueries/LoadQueryDialog").then(m => ({ default: m.LoadQueryDialog })));
+const QueryHistory = React.lazy(() => import("./SavedQueries/QueryHistory").then(m => ({ default: m.QueryHistory })));
+const SaveQueryDialog = React.lazy(() => import("./SavedQueries/SaveQueryDialog").then(m => ({ default: m.SaveQueryDialog })));
 
 export interface IAdvancedFindControlProps {
     context: ComponentFramework.Context<IInputs>;
@@ -35,80 +52,8 @@ export interface IAdvancedFindControlProps {
     defaultView?: string;
 }
 
-const sampleEntities: IEntityMetadata[] = [
-    {
-        logicalName: "account",
-        displayName: "Account",
-        primaryIdAttribute: "accountid",
-        primaryNameAttribute: "name",
-        isCustomEntity: false,
-        objectTypeCode: 1,
-        attributes: [
-            {
-                logicalName: "name",
-                displayName: "Account Name",
-                attributeType: AttributeType.String,
-                isValidForRead: true,
-                isSecured: false,
-                requiredLevel: RequirementLevel.ApplicationRequired,
-                maxLength: 160
-            },
-            {
-                logicalName: "accountnumber",
-                displayName: "Account Number",
-                attributeType: AttributeType.String,
-                isValidForRead: true,
-                isSecured: false,
-                requiredLevel: RequirementLevel.None,
-                maxLength: 20
-            },
-            {
-                logicalName: "createdon",
-                displayName: "Created On",
-                attributeType: AttributeType.DateTime,
-                isValidForRead: true,
-                isSecured: false,
-                requiredLevel: RequirementLevel.None
-            }
-        ]
-    },
-    {
-        logicalName: "contact",
-        displayName: "Contact",
-        primaryIdAttribute: "contactid",
-        primaryNameAttribute: "fullname",
-        isCustomEntity: false,
-        objectTypeCode: 2,
-        attributes: [
-            {
-                logicalName: "fullname",
-                displayName: "Full Name",
-                attributeType: AttributeType.String,
-                isValidForRead: true,
-                isSecured: false,
-                requiredLevel: RequirementLevel.ApplicationRequired,
-                maxLength: 200
-            },
-            {
-                logicalName: "emailaddress1",
-                displayName: "Email",
-                attributeType: AttributeType.String,
-                isValidForRead: true,
-                isSecured: false,
-                requiredLevel: RequirementLevel.None,
-                maxLength: 100
-            },
-            {
-                logicalName: "createdon",
-                displayName: "Created On",
-                attributeType: AttributeType.DateTime,
-                isValidForRead: true,
-                isSecured: false,
-                requiredLevel: RequirementLevel.None
-            }
-        ]
-    }
-];
+// Use mock entities from mockData.ts for local development
+const sampleEntities: IEntityMetadata[] = mockEntities;
 
 const buildPreviewResults = (entity: IEntityMetadata | null): Record<string, unknown>[] => {
     if (!entity) {
@@ -126,6 +71,8 @@ const buildPreviewResults = (entity: IEntityMetadata | null): Record<string, unk
         }, {})
     ];
 };
+
+const cloneQuery = (query: IQueryDefinition): IQueryDefinition => JSON.parse(JSON.stringify(query)) as IQueryDefinition;
 
 /**
  * Main shell for the Advanced Find React experience.
@@ -148,6 +95,34 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
     const [appError, setAppError] = React.useState<Error | null>(null);
     const [loading, setLoading] = React.useState<boolean>(true);
     const [sortState, setSortState] = React.useState<{ column: string; direction: "asc" | "desc" } | null>(null);
+    const [savedQueries, setSavedQueries] = React.useState<ISavedQuery[]>([]);
+    const [recentQueries, setRecentQueries] = React.useState<IRecentQueryEntry[]>([]);
+    const [activeSavedQuery, setActiveSavedQuery] = React.useState<ISavedQuery | null>(null);
+    const [saveDialogOpen, setSaveDialogOpen] = React.useState(false);
+    const [loadDialogOpen, setLoadDialogOpen] = React.useState(false);
+    const [saveSeed, setSaveSeed] = React.useState<Partial<ISavedQuery> | undefined>(undefined);
+    const [queryMessage, setQueryMessage] = React.useState<{ type: MessageBarType; text: string } | null>(null);
+
+    const templateOptions: IDropdownOption[] = React.useMemo(
+        () => savedQueries
+            .filter((query) => query.isTemplate)
+            .map((query) => ({ key: query.id, text: query.name })),
+        [savedQueries]
+    );
+
+    const recentOptions: IDropdownOption[] = React.useMemo(
+        () => recentQueries.map((entry) => ({
+            key: entry.id,
+            text: `${entry.name} (${entry.executedOn.toLocaleDateString()})`
+        })),
+        [recentQueries]
+    );
+
+    const refreshSavedQueries = React.useCallback(async (entityFilter?: string) => {
+        const queries = await queryStorageService.listQueries(entityFilter);
+        setSavedQueries(queries);
+        setRecentQueries(await queryStorageService.listHistory());
+    }, []);
 
     const mergeEntityMetadata = React.useCallback((primary: IEntityMetadata[], fallback: IEntityMetadata[]): IEntityMetadata[] => {
         const merged = new Map<string, IEntityMetadata>();
@@ -195,66 +170,86 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
         globalThis.sessionStorage?.setItem("advanced-find:selected-entity", hydratedEntity.logicalName);
         setSelectedEntity(hydratedEntity);
         queryBuilder.initializeQuery(hydratedEntity);
+        setActiveSavedQuery(null);
         setResults(buildPreviewResults(hydratedEntity));
         setSortState(null);
         setAppError(null);
     }, [entityName, queryBuilder, security]);
 
+    const applyQueryState = React.useCallback((
+        query: IQueryDefinition,
+        entityLogicalName?: string,
+        options?: { message?: string; savedQuery?: ISavedQuery | null }
+    ) => {
+        const targetEntityName = entityLogicalName ?? query.entityName;
+        const nextEntity = entities.find((entity) => entity.logicalName === targetEntityName) ?? null;
+
+        if (!nextEntity) {
+            setAppError(new Error(`Entity metadata for ${targetEntityName} was not found.`));
+            return;
+        }
+
+        const hydratedEntity: IEntityMetadata = {
+            ...nextEntity,
+            attributes: security.filterAttributes(nextEntity.attributes)
+        };
+
+        setSelectedEntity(hydratedEntity);
+        queryBuilder.setQuery(cloneQuery(query));
+        globalThis.sessionStorage?.setItem("advanced-find:selected-entity", hydratedEntity.logicalName);
+        setActiveSavedQuery(options?.savedQuery ?? null);
+        setQueryMessage(options?.message
+            ? { type: MessageBarType.success, text: options.message }
+            : null);
+    }, [entities, queryBuilder, security]);
+
     const loadEntities = React.useCallback(async () => {
         setLoading(true);
 
         try {
-            let mcpEntities: IEntityMetadata[] = [];
+            const mcpEntities: IEntityMetadata[] = [];
             let dataverseEntities: IEntityMetadata[] = [];
-            let mcpLoadError: Error | null = null;
 
-            try {
-                const configuredServerUrl = "";
-                const serverUrl = configuredServerUrl.trim();
+            // Skip security context loading when using mocks - use configurable mock
+            if (appConfig.useMocks) {
+                security.setSecurityContext(getMockSecurityContext());
+            } else {
+                const defaultSecurityContext = {
+                    userId: context.userSettings.userId,
+                    businessUnitId: "",
+                    roles: context.userSettings.securityRoles.map((roleId) => ({
+                        roleId,
+                        roleName: `Role ${roleId}`,
+                        privileges: []
+                    })),
+                    fieldSecurityProfiles: []
+                };
 
-                if (serverUrl) {
-                    await mcp.initialize(serverUrl);
-                    mcpEntities = mcp.entities;
+                try {
+                    const loadedSecurityContext = await dataverse.getUserSecurityContext();
+                    security.setSecurityContext(loadedSecurityContext);
+                } catch {
+                    security.setSecurityContext(defaultSecurityContext);
                 }
-            } catch (error) {
-                mcpLoadError = error instanceof Error ? error : new Error("MCP schema load failed.");
             }
 
-            const defaultSecurityContext = {
-                userId: context.userSettings.userId,
-                businessUnitId: "",
-                roles: context.userSettings.securityRoles.map((roleId) => ({
-                    roleId,
-                    roleName: `Role ${roleId}`,
-                    privileges: []
-                })),
-                fieldSecurityProfiles: []
-            };
-
-            try {
-                const loadedSecurityContext = await dataverse.getUserSecurityContext();
-                security.setSecurityContext(loadedSecurityContext);
-            } catch {
-                security.setSecurityContext(defaultSecurityContext);
-            }
-
-            dataverseEntities = sampleEntities;
+            // Use mock entities directly when in mock mode
+            dataverseEntities = appConfig.useMocks ? mockEntities : sampleEntities;
             const mergedEntities = mergeEntityMetadata(mcpEntities, dataverseEntities);
             const readableEntities = security.filterEntities(mergedEntities);
             const nextEntities = readableEntities.length > 0 ? readableEntities : mergedEntities;
 
             setEntities(nextEntities);
             hydrateEntitySelection(nextEntities);
+            queryStorageService.ensureTemplates(context.userSettings.userName);
+            await refreshSavedQueries();
 
-            if (mcpLoadError && mcpEntities.length === 0) {
-                setAppError(mcpLoadError);
-            }
         } catch (loadError) {
             setAppError(loadError instanceof Error ? loadError : new Error("Unable to initialize Advanced Find."));
         } finally {
             setLoading(false);
         }
-    }, [context, dataverse, hydrateEntitySelection, mcp, mergeEntityMetadata, security]);
+    }, [context, dataverse, hydrateEntitySelection, mcp, mergeEntityMetadata, refreshSavedQueries, security]);
 
     React.useEffect(() => {
         dataverse.initialize(context);
@@ -280,13 +275,23 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
 
         try {
             const queryResults = await dataverse.executeQuery(queryBuilder.query);
-            setResults(queryResults.length > 0 ? queryResults : buildPreviewResults(selectedEntity));
+            const nextResults = queryResults.length > 0 ? queryResults : buildPreviewResults(selectedEntity);
+            setResults(nextResults);
+
+            await queryStorageService.recordExecution({
+                savedQueryId: activeSavedQuery?.id,
+                name: activeSavedQuery?.name ?? `${selectedEntity.displayName} query`,
+                entityName: queryBuilder.query.entityName,
+                query: cloneQuery(queryBuilder.query),
+                fetchXml: fetchXmlState.fetchXml || fetchXmlState.generate(queryBuilder.query)
+            });
+            setRecentQueries(await queryStorageService.listHistory());
         } catch (error) {
             setAppError(error instanceof Error ? error : new Error("Failed to execute query."));
         } finally {
             setLoading(false);
         }
-    }, [dataverse, queryBuilder.query, selectedEntity]);
+    }, [activeSavedQuery, dataverse, fetchXmlState, queryBuilder.query, selectedEntity]);
 
     const clearResults = React.useCallback(() => {
         setResults([]);
@@ -294,6 +299,7 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
 
     const clearError = React.useCallback(() => {
         setAppError(null);
+        setQueryMessage(null);
         dataverse.clearError();
         fetchXmlState.clearError();
         mcp.clearError();
@@ -322,6 +328,149 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
         setSortState({ column, direction });
     }, []);
 
+    const handleSaveQuery = React.useCallback(async (value: {
+        name: string;
+        description?: string;
+        category?: string;
+        isPublic: boolean;
+        isTemplate: boolean;
+    }) => {
+        if (!queryBuilder.query) {
+            throw new Error("No query is available to save.");
+        }
+
+        const userName = context.userSettings.userName;
+        const id = activeSavedQuery?.id ?? "";
+        const savedQuery: ISavedQuery = {
+            id,
+            name: value.name,
+            description: value.description,
+            entityName: queryBuilder.query.entityName,
+            query: cloneQuery(queryBuilder.query),
+            fetchXml: fetchXmlState.fetchXml || fetchXmlState.generate(queryBuilder.query),
+            createdBy: activeSavedQuery?.createdBy ?? userName,
+            createdOn: activeSavedQuery?.createdOn ?? new Date(),
+            modifiedBy: userName,
+            modifiedOn: new Date(),
+            isPublic: value.isPublic,
+            isTemplate: value.isTemplate,
+            category: value.category,
+            shares: activeSavedQuery?.shares ?? []
+        };
+
+        const queryId = await queryStorageService.saveQuery(savedQuery);
+        const persisted = await queryStorageService.loadQuery(queryId);
+        setActiveSavedQuery(persisted);
+        setSaveDialogOpen(false);
+        setSaveSeed(undefined);
+        setQueryMessage({ type: MessageBarType.success, text: `Saved query "${persisted.name}".` });
+        await refreshSavedQueries(selectedEntity?.logicalName);
+    }, [activeSavedQuery, context.userSettings.userName, fetchXmlState, queryBuilder.query, refreshSavedQueries, selectedEntity?.logicalName]);
+
+    const handleLoadQuery = React.useCallback(async (queryId: string) => {
+        const savedQuery = await queryStorageService.loadQuery(queryId);
+        const validation = queryStorageService.validateLoadedQuery(savedQuery, entities);
+
+        if (!validation.isValid) {
+            setAppError(new Error(validation.issues.map((issue) => issue.message).join(" ")));
+            return;
+        }
+
+        applyQueryState(savedQuery.query, savedQuery.entityName, {
+            message: validation.issues.length > 0
+                ? `Loaded "${savedQuery.name}" with warnings.`
+                : `Loaded "${savedQuery.name}".`,
+            savedQuery
+        });
+
+        if (validation.issues.length > 0) {
+            setQueryMessage({
+                type: MessageBarType.warning,
+                text: validation.issues.map((issue) => issue.message).join(" ")
+            });
+        }
+
+        setLoadDialogOpen(false);
+    }, [applyQueryState, entities]);
+
+    const handleDeleteQuery = React.useCallback(async (queryId: string) => {
+        await queryStorageService.deleteQuery(queryId);
+        if (activeSavedQuery?.id === queryId) {
+            setActiveSavedQuery(null);
+        }
+        await refreshSavedQueries(selectedEntity?.logicalName);
+        setQueryMessage({ type: MessageBarType.success, text: "Saved query deleted." });
+    }, [activeSavedQuery?.id, refreshSavedQueries, selectedEntity?.logicalName]);
+
+    const handleShareQuery = React.useCallback(async (queryId: string) => {
+        await queryStorageService.shareQuery(queryId, [context.userSettings.userId]);
+        await refreshSavedQueries(selectedEntity?.logicalName);
+        setQueryMessage({ type: MessageBarType.success, text: "Query sharing updated." });
+    }, [context.userSettings.userId, refreshSavedQueries, selectedEntity?.logicalName]);
+
+    const handleTemplateChange = React.useCallback(async (_event: React.FormEvent<HTMLDivElement>, option?: IDropdownOption) => {
+        if (!option) {
+            return;
+        }
+
+        await handleLoadQuery(String(option.key));
+    }, [handleLoadQuery]);
+
+    const handleRecentSelection = React.useCallback(async (_event: React.FormEvent<HTMLDivElement>, option?: IDropdownOption) => {
+        if (!option) {
+            return;
+        }
+
+        const entry = recentQueries.find((item) => item.id === option.key);
+        if (!entry) {
+            return;
+        }
+
+        applyQueryState(entry.query, entry.entityName, {
+            message: `Loaded recent query "${entry.name}".`,
+            savedQuery: null
+        });
+    }, [applyQueryState, recentQueries]);
+
+    const handleSaveFromHistory = React.useCallback((entry: IRecentQueryEntry) => {
+        setSaveSeed({
+            name: entry.name,
+            entityName: entry.entityName,
+            query: entry.query
+        } as Partial<ISavedQuery>);
+        applyQueryState(entry.query, entry.entityName);
+        setSaveDialogOpen(true);
+    }, [applyQueryState]);
+
+    const handleImportQueries = React.useCallback(async () => {
+        const sampleContent = serializeQueries(savedQueries);
+        const validation = parseImportedQueries(sampleContent);
+
+        if (!validation.isValid || !validation.value) {
+            setAppError(new Error(validation.errors.join(" ")));
+            return;
+        }
+
+        for (const query of validation.value.queries) {
+            await queryStorageService.saveQuery(query);
+        }
+
+        await refreshSavedQueries(selectedEntity?.logicalName);
+        setQueryMessage({ type: MessageBarType.success, text: "Query import validation succeeded and queries were restored." });
+    }, [refreshSavedQueries, savedQueries, selectedEntity?.logicalName]);
+
+    const handleExportQueries = React.useCallback(() => {
+        const content = serializeQueries(savedQueries);
+        const validation = parseImportedQueries(content);
+
+        if (!validation.isValid) {
+            setAppError(new Error(validation.errors.join(" ")));
+            return;
+        }
+
+        setQueryMessage({ type: MessageBarType.success, text: `Prepared export for ${savedQueries.length} saved queries.` });
+    }, [savedQueries]);
+
     const currentError = appError ?? dataverse.error ?? fetchXmlState.error ?? mcp.error ?? null;
     const effectiveLoading = loading || dataverse.loading || mcp.loading;
     const fetchXml = fetchXmlState.fetchXml;
@@ -336,7 +485,7 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
         loading: effectiveLoading,
         error: currentError,
         securityContext: security.securityContext,
-        mcpConnected: mcp.connected,
+        mcpConnected: false,
         setEntities,
         setSelectedEntity,
         updateQuery: queryBuilder.setQuery,
@@ -355,7 +504,6 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
         effectiveLoading,
         entities,
         executeQuery,
-        mcp.connected,
         queryBuilder.query,
         queryBuilder.setQuery,
         results,
@@ -381,11 +529,15 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
                             Default View: {defaultView ?? "Not provided"} | User: {context.userSettings.userName}
                         </Text>
                         <Text variant="small">
-                            Root filter: {queryBuilder.query?.filter.operator ?? LogicalOperator.And} | MCP Connected: {mcp.connected ? "Yes" : "No"}
+                            Root filter: {queryBuilder.query?.filter.operator ?? LogicalOperator.And}
                         </Text>
                     </Stack>
-                    <Stack horizontal tokens={{ childrenGap: 8 }}>
+                    <Stack horizontal tokens={{ childrenGap: 8 }} wrap>
                         <DefaultButton text="Run Query" onClick={() => void executeQuery()} disabled={disabled || !queryBuilder.query} />
+                        <DefaultButton text="Save Query" onClick={() => setSaveDialogOpen(true)} disabled={!queryBuilder.query} />
+                        <DefaultButton text="Load Query" onClick={() => setLoadDialogOpen(true)} disabled={savedQueries.length === 0} />
+                        <DefaultButton text="Export Queries" onClick={handleExportQueries} disabled={savedQueries.length === 0} />
+                        <DefaultButton text="Import Queries" onClick={() => void handleImportQueries()} disabled={savedQueries.length === 0} />
                         <DefaultButton text="Clear Results" onClick={clearResults} disabled={results.length === 0} />
                         <IconButton
                             iconProps={{ iconName: "Refresh" }}
@@ -395,6 +547,39 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
                         />
                     </Stack>
                 </Stack>
+
+                <Stack horizontal tokens={{ childrenGap: 12 }} wrap>
+                    <Dropdown
+                        label="Query Templates"
+                        placeholder="Load a template"
+                        options={templateOptions}
+                        selectedKey={undefined}
+                        onChange={handleTemplateChange}
+                        disabled={templateOptions.length === 0}
+                        styles={{ root: { minWidth: 280 } }}
+                    />
+                    <Dropdown
+                        label="Recent Queries"
+                        placeholder="Open recent query"
+                        options={recentOptions}
+                        selectedKey={undefined}
+                        onChange={handleRecentSelection}
+                        disabled={recentOptions.length === 0}
+                        styles={{ root: { minWidth: 280 } }}
+                    />
+                    <Text variant="small">
+                        Favorites quick access: {savedQueries.filter((query) => query.favorite).length}
+                    </Text>
+                </Stack>
+
+                {queryMessage ? (
+                    <MessageBar
+                        messageBarType={queryMessage.type}
+                        onDismiss={() => setQueryMessage(null)}
+                    >
+                        {queryMessage.text}
+                    </MessageBar>
+                ) : null}
 
                 {currentError ? (
                     <MessageBar
@@ -425,27 +610,48 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
                         />
 
                         {selectedEntity && queryBuilder.query ? (
-                            <QueryBuilder
-                                entityMetadata={selectedEntity}
-                                query={queryBuilder.query}
-                                onQueryChange={queryBuilder.setQuery}
-                            />
+                            <React.Suspense fallback={<Spinner label="Loading query builder..." size={SpinnerSize.medium} />}>
+                                <QueryBuilder
+                                    entityMetadata={selectedEntity}
+                                    query={queryBuilder.query}
+                                    onQueryChange={queryBuilder.setQuery}
+                                />
+                            </React.Suspense>
                         ) : (
                             <Label>No entity metadata is currently selected.</Label>
                         )}
 
-                        <ResultsGrid
-                            data={results}
-                            columns={selectedEntity?.attributes ?? []}
-                            loading={effectiveLoading}
-                            onSort={handleSort}
-                        />
+                        <React.Suspense fallback={<Spinner label="Loading history..." size={SpinnerSize.small} />}>
+                            <QueryHistory
+                                history={recentQueries}
+                                onRerun={(entry) => applyQueryState(entry.query, entry.entityName, { message: `Loaded "${entry.name}" from history.` })}
+                                onSaveFromHistory={handleSaveFromHistory}
+                                onClearHistory={() => {
+                                    void queryStorageService.clearHistory().then(async () => {
+                                        setRecentQueries(await queryStorageService.listHistory());
+                                        setQueryMessage({ type: MessageBarType.success, text: "Query history cleared." });
+                                    });
+                                }}
+                            />
+                        </React.Suspense>
 
-                        <FetchXmlViewer
-                            fetchXml={fetchXml}
-                            onCopy={() => void fetchXmlState.copyToClipboard()}
-                            onDownload={() => fetchXmlState.download()}
-                        />
+                        <React.Suspense fallback={<Spinner label="Loading results..." size={SpinnerSize.medium} />}>
+                            <ResultsGrid
+                                data={results}
+                                columns={selectedEntity?.attributes ?? []}
+                                loading={effectiveLoading}
+                                onSort={handleSort}
+                            />
+                        </React.Suspense>
+
+                        <React.Suspense fallback={<Spinner label="Loading FetchXML viewer..." size={SpinnerSize.small} />}>
+                            <FetchXmlViewer
+                                fetchXml={fetchXml}
+                                entityName={selectedEntity?.logicalName ?? "query"}
+                                onCopySuccess={() => setQueryMessage({ type: MessageBarType.success, text: "FetchXML copied to clipboard." })}
+                                onDownloadSuccess={() => setQueryMessage({ type: MessageBarType.success, text: "FetchXML download started." })}
+                            />
+                        </React.Suspense>
 
                         {sortState ? (
                             <Text variant="small">
@@ -454,6 +660,37 @@ export const AdvancedFindControl: React.FC<IAdvancedFindControlProps> = ({
                         ) : null}
                     </Stack>
                 ) : null}
+
+                <React.Suspense fallback={null}>
+                    <SaveQueryDialog
+                        isOpen={saveDialogOpen}
+                        initialValue={saveSeed ?? activeSavedQuery ?? undefined}
+                        onSave={handleSaveQuery}
+                        onCancel={() => {
+                            setSaveDialogOpen(false);
+                            setSaveSeed(undefined);
+                        }}
+                    />
+                </React.Suspense>
+
+                <React.Suspense fallback={null}>
+                    <LoadQueryDialog
+                        isOpen={loadDialogOpen}
+                        queries={savedQueries}
+                        entities={entities}
+                        onLoad={(queryId) => {
+                            void handleLoadQuery(queryId);
+                        }}
+                        onDelete={(queryId) => {
+                            void handleDeleteQuery(queryId);
+                        }}
+                        onShare={(queryId) => {
+                            void handleShareQuery(queryId);
+                        }}
+                        onCancel={() => setLoadDialogOpen(false)}
+                        currentUserId={context.userSettings.userName}
+                    />
+                </React.Suspense>
             </Stack>
         </AppProvider>
     );

@@ -4,10 +4,14 @@ import {
     DefaultButton,
     Dropdown,
     IDropdownOption,
+    IconButton,
+    MessageBar,
+    MessageBarType,
     Stack,
     Text,
     TextField,
-    Toggle
+    Toggle,
+    TooltipHost
 } from "@fluentui/react";
 
 import {
@@ -16,12 +20,20 @@ import {
     IAttributeMetadata,
     IQueryCondition
 } from "../types";
+import { ConditionComment } from "./ConditionComment";
+import { MultiValueInput } from "./MultiValueInput";
+import { validateCondition } from "../utils/conditionValidator";
+import { duplicateCondition } from "../utils/conditionOperations";
 
 export interface IConditionRowProps {
     condition: IQueryCondition;
     attributes: IAttributeMetadata[];
     onConditionChange: (updates: Partial<IQueryCondition>) => void;
     onRemove: () => void;
+    onDuplicate?: () => void;
+    onMoveUp?: () => void;
+    onMoveDown?: () => void;
+    showValidation?: boolean;
 }
 
 const attributeTypeLabels: Record<AttributeType, string> = {
@@ -57,11 +69,60 @@ const operatorText: Record<ConditionOperator, string> = {
     [ConditionOperator.NotIn]: "Not In",
     [ConditionOperator.Null]: "Is Null",
     [ConditionOperator.NotNull]: "Is Not Null",
+    // Date operators - Absolute
     [ConditionOperator.On]: "On",
+    [ConditionOperator.Before]: "Before",
+    [ConditionOperator.After]: "After",
+    [ConditionOperator.Between]: "Between",
     [ConditionOperator.OnOrAfter]: "On or After",
     [ConditionOperator.OnOrBefore]: "On or Before",
+    // Date operators - Relative Hours
+    [ConditionOperator.LastXHours]: "Last X Hours",
+    [ConditionOperator.NextXHours]: "Next X Hours",
+    // Date operators - Relative Days
     [ConditionOperator.LastXDays]: "Last X Days",
-    [ConditionOperator.NextXDays]: "Next X Days"
+    [ConditionOperator.NextXDays]: "Next X Days",
+    // Date operators - Relative Weeks
+    [ConditionOperator.LastXWeeks]: "Last X Weeks",
+    [ConditionOperator.NextXWeeks]: "Next X Weeks",
+    // Date operators - Relative Months
+    [ConditionOperator.LastXMonths]: "Last X Months",
+    [ConditionOperator.NextXMonths]: "Next X Months",
+    // Date operators - Relative Years
+    [ConditionOperator.LastXYears]: "Last X Years",
+    [ConditionOperator.NextXYears]: "Next X Years",
+    // Date operators - Period Day
+    [ConditionOperator.Today]: "Today",
+    [ConditionOperator.Yesterday]: "Yesterday",
+    [ConditionOperator.Tomorrow]: "Tomorrow",
+    // Date operators - Period Week
+    [ConditionOperator.ThisWeek]: "This Week",
+    [ConditionOperator.LastWeek]: "Last Week",
+    [ConditionOperator.NextWeek]: "Next Week",
+    // Date operators - Period Month
+    [ConditionOperator.ThisMonth]: "This Month",
+    [ConditionOperator.LastMonth]: "Last Month",
+    [ConditionOperator.NextMonth]: "Next Month",
+    // Date operators - Period Year
+    [ConditionOperator.ThisYear]: "This Year",
+    [ConditionOperator.LastYear]: "Last Year",
+    [ConditionOperator.NextYear]: "Next Year",
+    // Date operators - Fiscal Year
+    [ConditionOperator.ThisFiscalYear]: "This Fiscal Year",
+    [ConditionOperator.LastFiscalYear]: "Last Fiscal Year",
+    [ConditionOperator.NextFiscalYear]: "Next Fiscal Year",
+    [ConditionOperator.InFiscalYear]: "In Fiscal Year",
+    // Date operators - Fiscal Period
+    [ConditionOperator.ThisFiscalPeriod]: "This Fiscal Period",
+    [ConditionOperator.LastFiscalPeriod]: "Last Fiscal Period",
+    [ConditionOperator.NextFiscalPeriod]: "Next Fiscal Period",
+    [ConditionOperator.InFiscalPeriod]: "In Fiscal Period",
+    [ConditionOperator.InOrBeforeFiscalPeriod]: "In or Before Fiscal Period",
+    [ConditionOperator.InOrAfterFiscalPeriod]: "In or After Fiscal Period",
+    // Date operators - Advanced
+    [ConditionOperator.OlderThanXDays]: "Older Than X Days",
+    [ConditionOperator.OlderThanXMonths]: "Older Than X Months",
+    [ConditionOperator.OlderThanXYears]: "Older Than X Years"
 };
 
 const numberTypes = new Set<AttributeType>([
@@ -155,11 +216,21 @@ export const ConditionRow: React.FC<IConditionRowProps> = ({
     condition,
     attributes,
     onConditionChange,
-    onRemove
+    onRemove,
+    onDuplicate,
+    onMoveUp,
+    onMoveDown,
+    showValidation = false
 }) => {
     const selectedAttribute = React.useMemo(() => {
         return attributes.find((attribute) => attribute.logicalName === condition.attributeName) ?? attributes[0];
     }, [attributes, condition.attributeName]);
+
+    // Validate condition
+    const validationResult = React.useMemo(() => {
+        if (!showValidation) return null;
+        return validateCondition(condition, selectedAttribute);
+    }, [condition, selectedAttribute, showValidation]);
 
     const attributeOptions = React.useMemo<IDropdownOption[]>(() => {
         const grouped = new Map<AttributeType, IAttributeMetadata[]>();
@@ -297,27 +368,34 @@ export const ConditionRow: React.FC<IConditionRowProps> = ({
         }
 
         const supportsNumbers = numberTypes.has(selectedAttribute.attributeType);
+        
+        // Use MultiValueInput for In/NotIn operators
+        if (multiValueOperators.has(condition.operator)) {
+            return (
+                <MultiValueInput
+                    label="Values"
+                    values={(condition.values || []).map(String)}
+                    onChange={(values) => {
+                        const typedValues = supportsNumbers ? values.map(Number) : values;
+                        onConditionChange({
+                            value: typedValues,
+                            values: typedValues
+                        });
+                    }}
+                    valueType={supportsNumbers ? "number" : "string"}
+                    maxValues={1000}
+                />
+            );
+        }
+        
         return (
             <TextField
                 ariaLabel="Condition value"
                 label="Value"
                 type={supportsNumbers ? "number" : "text"}
-                value={Array.isArray(condition.value) ? condition.value.join(", ") : String(condition.value ?? "")}
+                value={String(condition.value ?? "")}
                 styles={{ root: { minWidth: 220 } }}
                 onChange={(_event, newValue) => {
-                    if (multiValueOperators.has(condition.operator)) {
-                        const values = (newValue ?? "")
-                            .split(",")
-                            .map((value) => value.trim())
-                            .filter((value) => value.length > 0);
-
-                        onConditionChange({
-                            value: values,
-                            values
-                        });
-                        return;
-                    }
-
                     onConditionChange({
                         value: supportsNumbers ? (newValue === "" || newValue === undefined ? "" : Number(newValue)) : (newValue ?? ""),
                         values: undefined
@@ -327,47 +405,120 @@ export const ConditionRow: React.FC<IConditionRowProps> = ({
         );
     };
 
+    const isDisabled = condition.enabled === false;
+
     return (
-        <Stack horizontal wrap verticalAlign="end" tokens={{ childrenGap: 8 }} aria-label="Query condition row">
-            <Dropdown
-                ariaLabel="Condition attribute"
-                label="Field"
-                selectedKey={condition.attributeName}
-                options={attributeOptions}
-                styles={{ dropdown: { minWidth: 220 } }}
-                onChange={(_event, option) => {
-                    if (option?.key && !String(option.key).startsWith("header-")) {
-                        onConditionChange({
-                            attributeName: String(option.key),
-                            operator: ConditionOperator.Equal,
-                            value: "",
-                            values: undefined
-                        });
-                    }
-                }}
-            />
-            <Dropdown
-                ariaLabel="Condition operator"
-                label="Operator"
-                selectedKey={effectiveOperator}
-                options={operatorOptions}
-                styles={{ dropdown: { minWidth: 180 } }}
-                onChange={(_event, option) => {
-                    if (option?.key) {
-                        onConditionChange({
-                            operator: option.key as ConditionOperator,
-                            value: "",
-                            values: undefined
-                        });
-                    }
-                }}
-            />
-            {renderValueEditor()}
-            <DefaultButton
-                text="Remove"
-                ariaLabel="Remove condition"
-                onClick={onRemove}
-            />
+        <Stack tokens={{ childrenGap: 4 }}>
+            {validationResult && !validationResult.isValid && (
+                <MessageBar messageBarType={MessageBarType.error}>
+                    {validationResult.errors.join(", ")}
+                </MessageBar>
+            )}
+            {validationResult && validationResult.warnings.length > 0 && (
+                <MessageBar messageBarType={MessageBarType.warning}>
+                    {validationResult.warnings[0]}
+                </MessageBar>
+            )}
+            
+            <Stack horizontal wrap verticalAlign="end" tokens={{ childrenGap: 8 }} aria-label="Query condition row"
+                styles={{ root: { opacity: isDisabled ? 0.6 : 1 } }}>
+                <Dropdown
+                    ariaLabel="Condition attribute"
+                    label="Field"
+                    selectedKey={condition.attributeName}
+                    options={attributeOptions}
+                    styles={{ dropdown: { minWidth: 220 } }}
+                    disabled={isDisabled}
+                    onChange={(_event, option) => {
+                        if (option?.key && !String(option.key).startsWith("header-")) {
+                            onConditionChange({
+                                attributeName: String(option.key),
+                                operator: ConditionOperator.Equal,
+                                value: "",
+                                values: undefined
+                            });
+                        }
+                    }}
+                />
+                <Dropdown
+                    ariaLabel="Condition operator"
+                    label="Operator"
+                    selectedKey={effectiveOperator}
+                    options={operatorOptions}
+                    styles={{ dropdown: { minWidth: 180 } }}
+                    disabled={isDisabled}
+                    onChange={(_event, option) => {
+                        if (option?.key) {
+                            onConditionChange({
+                                operator: option.key as ConditionOperator,
+                                value: "",
+                                values: undefined
+                            });
+                        }
+                    }}
+                />
+                {renderValueEditor()}
+                
+                {/* Action buttons */}
+                <Stack horizontal tokens={{ childrenGap: 4 }} verticalAlign="end" styles={{ root: { paddingBottom: 8 } }}>
+                    <TooltipHost content={isDisabled ? "Enable condition" : "Disable condition"}>
+                        <IconButton
+                            iconProps={{ iconName: isDisabled ? "RedEye" : "Hide" }}
+                            title={isDisabled ? "Enable" : "Disable"}
+                            ariaLabel={isDisabled ? "Enable condition" : "Disable condition"}
+                            onClick={() => onConditionChange({ enabled: !isDisabled })}
+                        />
+                    </TooltipHost>
+                    
+                    <ConditionComment
+                        comment={condition.comment}
+                        onChange={(comment) => onConditionChange({ comment })}
+                        disabled={isDisabled}
+                    />
+                    
+                    {onDuplicate && (
+                        <TooltipHost content="Duplicate condition (Ctrl+D)">
+                            <IconButton
+                                iconProps={{ iconName: "Copy" }}
+                                title="Duplicate"
+                                ariaLabel="Duplicate condition"
+                                onClick={onDuplicate}
+                                disabled={isDisabled}
+                            />
+                        </TooltipHost>
+                    )}
+                    
+                    {onMoveUp && (
+                        <TooltipHost content="Move up">
+                            <IconButton
+                                iconProps={{ iconName: "Up" }}
+                                title="Move up"
+                                ariaLabel="Move condition up"
+                                onClick={onMoveUp}
+                                disabled={isDisabled}
+                            />
+                        </TooltipHost>
+                    )}
+                    
+                    {onMoveDown && (
+                        <TooltipHost content="Move down">
+                            <IconButton
+                                iconProps={{ iconName: "Down" }}
+                                title="Move down"
+                                ariaLabel="Move condition down"
+                                onClick={onMoveDown}
+                                disabled={isDisabled}
+                            />
+                        </TooltipHost>
+                    )}
+                    
+                    <DefaultButton
+                        text="Remove"
+                        ariaLabel="Remove condition"
+                        onClick={onRemove}
+                    />
+                </Stack>
+            </Stack>
         </Stack>
     );
 };

@@ -7,7 +7,9 @@ import {
     ISecurityContext
 } from "../types";
 import { dataverseService } from "../services/dataverseService";
+import { mockDataverseService } from "../mocks/mockDataverseService";
 import { securityService } from "../services/securityService";
+import { appConfig } from "../config/config";
 
 export interface IUseDataverseResult {
     loading: boolean;
@@ -26,8 +28,13 @@ export function useDataverse(): IUseDataverseResult {
     const [loading, setLoading] = React.useState<boolean>(false);
     const [error, setError] = React.useState<Error | null>(null);
 
+    // Use mock service in development mode
+    const service = appConfig.useMocks ? mockDataverseService : dataverseService;
+
     const initialize = React.useCallback((context: ComponentFramework.Context<IInputs>) => {
-        dataverseService.initialize(context);
+        if (!appConfig.useMocks) {
+            dataverseService.initialize(context);
+        }
         securityService.initialize(context);
     }, []);
 
@@ -36,7 +43,7 @@ export function useDataverse(): IUseDataverseResult {
         setError(null);
 
         try {
-            return await dataverseService.executeQuery(query);
+            return await service.executeQuery(query);
         } catch (serviceError) {
             const nextError = serviceError instanceof Error ? serviceError : new Error("Dataverse query failed.");
             setError(nextError);
@@ -44,14 +51,14 @@ export function useDataverse(): IUseDataverseResult {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [service]);
 
     const getEntityMetadata = React.useCallback(async (entityName: string): Promise<IEntityMetadata> => {
         setLoading(true);
         setError(null);
 
         try {
-            return await dataverseService.getEntityMetadata(entityName);
+            return await service.getEntityMetadata(entityName);
         } catch (serviceError) {
             const nextError = serviceError instanceof Error ? serviceError : new Error("Failed to load entity metadata.");
             setError(nextError);
@@ -59,13 +66,16 @@ export function useDataverse(): IUseDataverseResult {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [service]);
 
     const getUserSecurityContext = React.useCallback(async (forceRefresh = false): Promise<ISecurityContext> => {
         setLoading(true);
         setError(null);
 
         try {
+            if (appConfig.useMocks) {
+                return await service.getUserSecurityContext();
+            }
             return forceRefresh
                 ? await securityService.refreshSecurityContext()
                 : await securityService.getSecurityContext();
@@ -76,7 +86,7 @@ export function useDataverse(): IUseDataverseResult {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [service]);
 
     const clearError = React.useCallback(() => {
         setError(null);

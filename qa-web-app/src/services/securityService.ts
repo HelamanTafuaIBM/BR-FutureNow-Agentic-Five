@@ -15,6 +15,8 @@ import {
     hasEntityPrivilege
 } from "../utils/privilegeChecker";
 import { dataverseService } from "./dataverseService";
+import { mockDataverseService } from "../mocks/mockDataverseService";
+import { appConfig } from "../config/config";
 
 export interface ISecurityServiceOptions {
     cacheTtlMs?: number;
@@ -47,11 +49,14 @@ export class SecurityService {
             return this.securityContextCache;
         }
 
-        if (this.context) {
+        // Use mock service in development mode
+        const service = appConfig.useMocks ? mockDataverseService : dataverseService;
+
+        if (this.context && !appConfig.useMocks) {
             dataverseService.initialize(this.context);
         }
 
-        const baseContext = await dataverseService.getUserSecurityContext();
+        const baseContext = await service.getUserSecurityContext();
         const now = Date.now();
         const enrichedContext: ISecurityContext = {
             ...baseContext,

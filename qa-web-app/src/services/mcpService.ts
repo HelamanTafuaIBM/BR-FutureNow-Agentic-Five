@@ -67,6 +67,10 @@ class MCPLogger {
         console.error(`[MCP] Error: ${error.name} - ${error.message}`, error);
     }
 
+    public error(message: string, error?: unknown): void {
+        console.error(`[MCP] ${message}`, error);
+    }
+
     public logCacheHit(key: string): void {
         console.log(`[MCP] Cache hit: ${key}`);
     }
@@ -123,27 +127,46 @@ export class MCPService {
 
     /**
      * Initializes the MCP service with connection configuration and validates server health.
+     * Includes timeout protection to prevent hanging.
      */
     public async initialize(serverUrl: string, apiKey?: string): Promise<void> {
         this.config = {
             serverUrl: serverUrl.replace(/\/$/, ""),
             apiKey,
-            timeout: 30000,
-            retryAttempts: 3,
+            timeout: 5000, // Reduced from 30s to 5s for faster failure
+            retryAttempts: 1, // Reduced from 3 to 1 for faster failure
             retryDelay: 1000,
             cacheTimeout: 300,
             enableLogging: true
         };
 
         try {
-            await this.checkHealth();
+            // Wrap in timeout promise to prevent hanging
+            await this.withTimeout(
+                this.checkHealth(),
+                this.config.timeout,
+                "MCP health check timed out"
+            );
             this.connected = true;
             this.emit("connected");
         } catch (error) {
             this.connected = false;
             this.emit("disconnected", error);
-            throw this.asConnectionError(error, "Failed to initialize MCP service.");
+            // Don't throw - just log and continue without MCP
+            this.logger.error("Failed to initialize MCP service", error);
         }
+    }
+
+    /**
+     * Wraps a promise with a timeout to prevent hanging
+     */
+    private withTimeout<T>(promise: Promise<T>, timeoutMs: number, timeoutMessage: string): Promise<T> {
+        return Promise.race([
+            promise,
+            new Promise<T>((_, reject) =>
+                setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs)
+            )
+        ]);
     }
 
     /**
