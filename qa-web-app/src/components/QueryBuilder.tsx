@@ -56,7 +56,7 @@ export const QueryBuilder: React.FC<IQueryBuilderProps> = ({
         id: createId("condition"),
         entityName: entityMetadata.logicalName,
         attributeName: entityMetadata.attributes[0]?.logicalName ?? entityMetadata.primaryNameAttribute,
-        value: "",
+        value: "Sample Value",
         operator: "Equal" as IQueryCondition["operator"]
     }), [entityMetadata]);
 

@@ -6,8 +6,14 @@ import {
     IQueryGroup,
     LogicalOperator,
     QueryValue,
-    validateQueryDefinition
+    validateQueryDefinition,
+    IAggregateQuery,
+    IAggregateExpression,
+    IGroupBy,
+    IAggregateOrderExpression,
+    AggregateType
 } from "../types";
+import { ILinkEntity } from "../types/relationships";
 import {
     isConditionOperatorSupported,
     mapConditionOperator,
@@ -43,6 +49,7 @@ export function buildFetchXml(query: IQueryDefinition): string {
     const attributes = query.columns.map((column) => `    <attribute name="${escapeXml(column)}" />`).join("\n");
     const filter = buildFilterXml(query.filter, 2, 1);
     const orders = (query.orderBy ?? []).map((order) => buildOrderXml(order, 2)).join("\n");
+    const linkEntities = (query.linkEntities ?? []).map((link) => buildLinkEntityXml(link, 2)).join("\n");
     const topAttribute = query.top !== undefined ? ` top="${query.top}"` : "";
     const distinctAttribute = ` distinct="${query.distinct === true}"`;
 
@@ -52,6 +59,7 @@ export function buildFetchXml(query: IQueryDefinition): string {
         attributes,
         filter,
         orders,
+        linkEntities,
         "  </entity>",
         "</fetch>"
     ].filter((section) => section.trim().length > 0);
@@ -132,6 +140,41 @@ function buildConditionXml(condition: IQueryCondition, indentLevel: number): str
     )}" />`;
 }
 
+
+/**
+ * Builds FetchXML for a link-entity (related entity join).
+ * Supports nested link-entities up to the maximum depth.
+ */
+function buildLinkEntityXml(linkEntity: ILinkEntity, indentLevel: number): string {
+    const indent = "  ".repeat(indentLevel);
+    const linkType = linkEntity.linkType === "outer" ? "outer" : "inner";
+    
+    // Build attributes for the link-entity
+    const attributes = linkEntity.attributes.length > 0
+        ? linkEntity.attributes.map((attr) => `${indent}  <attribute name="${escapeXml(attr)}" />`).join("\n")
+        : "";
+    
+    // Build filter if present
+    const filter = linkEntity.filter
+        ? buildFilterXml(linkEntity.filter, indentLevel + 1, 1)
+        : "";
+    
+    // Build nested link-entities recursively
+    const nestedLinks = (linkEntity.linkEntities ?? [])
+        .map((nested) => buildLinkEntityXml(nested, indentLevel + 1))
+        .join("\n");
+    
+    // Build the link-entity element
+    const parts = [
+        `${indent}<link-entity name="${escapeXml(linkEntity.name)}" from="${escapeXml(linkEntity.from)}" to="${escapeXml(linkEntity.to)}" link-type="${linkType}" alias="${escapeXml(linkEntity.alias)}">`,
+        attributes,
+        filter,
+        nestedLinks,
+        `${indent}</link-entity>`
+    ].filter((part) => part.trim().length > 0);
+    
+    return parts.join("\n");
+}
 function buildOrderXml(order: IOrderExpression, indentLevel: number): string {
     const indent = "  ".repeat(indentLevel);
     return `${indent}<order attribute="${escapeXml(order.attributeName)}" descending="${order.direction === "desc"}" />`;
@@ -178,6 +221,86 @@ function applyOperatorFormatting(value: string, operator?: ConditionOperator): s
         default:
             return value;
     }
+}
+
+/**
+ * Builds FetchXML for an aggregate query.
+ */
+export function buildAggregateFetchXml(query: IAggregateQuery): string {
+    if (query.aggregates.length === 0 && query.groupBy.length === 0) {
+        throw new Error("Aggregate query must contain at least one aggregate or group-by expression.");
+    }
+
+    const topAttribute = query.top !== undefined ? ` top="${query.top}"` : "";
+    const aggregateAttribute = ' aggregate="true"';
+
+    // Build aggregate attributes
+    const aggregateAttrs = query.aggregates.map((agg) => buildAggregateAttributeXml(agg, 2)).join("\n");
+
+    // Build group-by attributes
+    const groupByAttrs = query.groupBy.map((group) => buildGroupByAttributeXml(group, 2)).join("\n");
+
+    // Build filter if present
+    const filter = query.filter ? buildFilterXml(query.filter, 2, 1) : "";
+
+    // Build order expressions (using aliases)
+    const orders = (query.orderBy ?? []).map((order) => buildAggregateOrderXml(order, 2)).join("\n");
+
+    // Build link-entities if present
+    const linkEntities = (query.linkEntities ?? []).map((link) => buildLinkEntityXml(link, 2)).join("\n");
+
+    const sections = [
+        `<fetch version="1.0" output-format="xml-platform" mapping="logical"${aggregateAttribute}${topAttribute}>`,
+        `  <entity name="${escapeXml(query.entityName)}">`,
+        groupByAttrs,
+        aggregateAttrs,
+        filter,
+        orders,
+        linkEntities,
+        "  </entity>",
+        "</fetch>"
+    ].filter((section) => section.trim().length > 0);
+
+    const fetchXml = formatXml(sections.join("\n"));
+
+    if (!validateFetchXml(fetchXml)) {
+        throw new Error("Generated aggregate FetchXML failed validation.");
+    }
+
+    return fetchXml;
+}
+
+/**
+ * Builds an aggregate attribute element.
+ */
+function buildAggregateAttributeXml(aggregate: IAggregateExpression, indentLevel: number): string {
+    const indent = "  ".repeat(indentLevel);
+    const distinctAttr = aggregate.distinct ? ' distinct="true"' : "";
+    
+    // Count aggregate doesn't need an attribute name
+    if (aggregate.aggregateType === AggregateType.Count) {
+        return `${indent}<attribute aggregate="${aggregate.aggregateType}" alias="${escapeXml(aggregate.alias)}"${distinctAttr} />`;
+    }
+
+    return `${indent}<attribute name="${escapeXml(aggregate.attribute)}" aggregate="${aggregate.aggregateType}" alias="${escapeXml(aggregate.alias)}"${distinctAttr} />`;
+}
+
+/**
+ * Builds a group-by attribute element.
+ */
+function buildGroupByAttributeXml(groupBy: IGroupBy, indentLevel: number): string {
+    const indent = "  ".repeat(indentLevel);
+    const dateGroupingAttr = groupBy.dateGrouping ? ` dategrouping="${groupBy.dateGrouping}"` : "";
+    
+    return `${indent}<attribute name="${escapeXml(groupBy.attribute)}" groupby="true" alias="${escapeXml(groupBy.alias)}"${dateGroupingAttr} />`;
+}
+
+/**
+ * Builds an order element for aggregate queries (uses alias instead of attribute).
+ */
+function buildAggregateOrderXml(order: IAggregateOrderExpression, indentLevel: number): string {
+    const indent = "  ".repeat(indentLevel);
+    return `${indent}<order alias="${escapeXml(order.alias)}" descending="${order.direction === "desc"}" />`;
 }
 
 // Made with Bob

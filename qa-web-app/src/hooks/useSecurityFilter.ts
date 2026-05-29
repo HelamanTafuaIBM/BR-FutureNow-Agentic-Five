@@ -11,6 +11,8 @@ import {
     hasEntityReadPrivilege
 } from "../services/securityFilter";
 import { securityService } from "../services/securityService";
+import { appConfig } from "../config/config";
+import { getMockSecurityContext } from "../config/mockSecurityConfig";
 
 export interface IUseSecurityFilterResult {
     securityContext: ISecurityContext | null;
@@ -53,6 +55,13 @@ export function useSecurityFilter(initialContext: ISecurityContext | null = null
     }, [securityContext]);
 
     const refreshSecurityContext = React.useCallback(async (): Promise<ISecurityContext> => {
+        // In mock mode, just return the mock security context
+        if (appConfig.useMocks) {
+            const mockContext = getMockSecurityContext();
+            setSecurityContext(mockContext);
+            return mockContext;
+        }
+
         const nextContext = await securityService.refreshSecurityContext();
         setSecurityContext(nextContext);
         return nextContext;

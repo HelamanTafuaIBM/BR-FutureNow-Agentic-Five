@@ -28,6 +28,7 @@ Power Apps Component Framework control scaffold for a role-based Advanced Find e
 - `npm run watch` - Start build watcher
 - `npm run lint` - Run ESLint
 - `npm run format` - Run Prettier
+- `npm run test` - Run Jest tests in band
 
 ## Setup
 
@@ -39,6 +40,48 @@ Power Apps Component Framework control scaffold for a role-based Advanced Find e
    `npm run start`
 4. Build for packaging:
    `npm run build`
+
+## Saved Queries and Templates
+
+Prompt 18 introduces local-storage-backed saved query workflows for the Advanced Find experience.
+
+### Included capabilities
+
+- Save the current query with name, description, category, visibility, and template flags
+- Load saved or template queries through a searchable dialog
+- Seed built-in templates on startup:
+  - Active Clients
+  - Appointments This Week
+  - Overdue Work Orders
+  - Top 10 Clients by Revenue
+  - Recent Payments
+- Track recent query history and rerun or save previous executions
+- Validate loaded queries against currently available entity metadata
+- Import/export saved queries as versioned JSON payloads
+
+### Storage model
+
+- Primary implementation in this slice uses browser `localStorage`
+- Service abstraction lives in `src/services/queryStorageService.ts`
+- Storage service keeps an in-memory fallback for non-browser test scenarios
+- Built-in templates are ensured during shell initialization and merged with saved content
+
+### Import/export notes
+
+- Import/export helpers live in `src/utils/queryImportExport.ts`
+- Export format includes:
+  - `version`
+  - `exportedOn`
+  - `queries`
+- Current supported version is `1.0.0`
+- Imported payloads are validated before restoration
+
+### Testing
+
+Run targeted tests from the PCF app directory:
+
+- `cd qa-web-app && npx jest src/services/queryStorageService.test.ts --runInBand`
+- `cd qa-web-app && npx jest src/utils/queryImportExport.test.ts --runInBand`
 
 ## Notes
 

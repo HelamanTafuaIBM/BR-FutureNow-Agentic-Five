@@ -13,6 +13,13 @@ import {
     RequirementLevel
 } from "../types";
 
+// Import generated sample data (Dataverse-compliant with GUIDs and proper lookups)
+import clientsData from "./sampleData/clients.json";
+import prosData from "./sampleData/pros.json";
+import appointmentsData from "./sampleData/appointments.json";
+import workordersData from "./sampleData/workorders.json";
+import paymentsData from "./sampleData/payments.json";
+
 const requirementFromBoolean = (required: boolean): RequirementLevel =>
     required ? RequirementLevel.ApplicationRequired : RequirementLevel.None;
 
@@ -294,7 +301,16 @@ export const mockSecurityContext: ISecurityContext = {
 };
 
 export const mockResultsByEntity: Record<string, Record<string, unknown>[]> = {
-    clients: [
+    clients: clientsData as Record<string, unknown>[],
+    pros: prosData as Record<string, unknown>[],
+    appointments: appointmentsData as Record<string, unknown>[],
+    workorders: workordersData as Record<string, unknown>[],
+    payments: paymentsData as Record<string, unknown>[]
+};
+
+// Legacy inline data kept for reference (now replaced by Dataverse-compliant JSON imports above)
+export const _legacyMockData = {
+    _legacy_clients: [
         {
             clientid: "client-001",
             brcicls_fname: "Maya",

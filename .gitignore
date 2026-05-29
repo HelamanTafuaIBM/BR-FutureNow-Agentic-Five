@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build outputs
+dist/
+out/
+build/
+*.js.map
+
+# Package files
+*.zip
+DeploymentPackages/
+PackagedSolutions/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Excel files (if they contain sensitive data)
+*.xlsx
+*.xls
+
+# JSON-LD output (generated files)
+*.jsonld
+
+# PCF specific
+*.pcfproj.user
+obj/
+bin/
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Backup files
+*.bak
+*.backup
+
+# Made with Bob

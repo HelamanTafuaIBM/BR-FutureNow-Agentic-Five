@@ -32,7 +32,7 @@ const createCondition = (entityName: string, attributeName: string): IQueryCondi
     entityName,
     attributeName,
     operator: ConditionOperator.Equal,
-    value: ""
+    value: "Sample Value"
 });
 
 const createDefaultGroup = (entity: IEntityMetadata): IQueryGroup => ({
